@@ -1,0 +1,666 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>AGEN BRilink Sejahtera Mas Aher</title>
+
+<!-- Tailwind CDN (for fast prototyping) -->
+<script src="https://cdn.tailwindcss.com"></script>
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<!-- SheetJS for Excel export -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<!-- Heroicons (outline) -->
+<link href="https://unpkg.com/heroicons@2.0.13/dist/outline.css" rel="stylesheet">
+
+<style>
+  /* Extra styling for premium look */
+  :root{
+    --glass: rgba(255,255,255,0.06);
+    --accent: linear-gradient(90deg,#0ea5e9,#7c3aed);
+  }
+  body { background: linear-gradient(180deg,#0f172a 0%, #071133 60%); color:#e6eef8; }
+  .card {
+    background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02));
+    border: 1px solid rgba(255,255,255,0.04);
+    backdrop-filter: blur(6px);
+  }
+  .btn-ghost { background: transparent; border: 1px solid rgba(255,255,255,0.07); }
+  .shadow-soft { box-shadow: 0 6px 24px rgba(12,20,40,0.6); }
+  .table-scroll { max-height: 420px; overflow:auto; }
+  input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  /* responsive tweaks for very small screens */
+  @media (max-width:520px){
+    .hide-sm{ display:none; }
+  }
+</style>
+</head>
+<body class="min-h-screen antialiased">
+
+<!-- HEADER -->
+<header class="py-6 px-4 sm:px-10">
+  <div class="max-w-7xl mx-auto flex items-center justify-between">
+    <div class="flex items-center gap-4">
+      <div class="w-14 h-14 rounded-xl bg-gradient-to-tr from-sky-500 to-violet-600 flex items-center justify-center shadow-soft">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.6"><path d="M3 7v10a2 2 0 0 0 2 2h14" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 7a2 2 0 0 0-2-2H7L5 3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div>
+        <div class="text-white font-bold text-lg">AGEN BRilink Sejahtera</div>
+        <div class="text-slate-200/60 text-sm">Mas Aher • Sistem Agen BRILink Premium</div>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-3">
+      <div class="text-right">
+        <div class="text-xs text-slate-200/60">Tanggal</div>
+        <div id="nowDate" class="font-semibold text-white"></div>
+      </div>
+      <button id="btnTheme" class="px-3 py-2 rounded-md btn-ghost text-sm text-white">Toggle</button>
+    </div>
+  </div>
+</header>
+
+<main class="max-w-7xl mx-auto px-4 sm:px-10 pb-20">
+
+  <!-- DASHBOARD CARDS -->
+  <section class="grid grid-cols-1 md:grid-cols-4 gap-5 mb-6">
+    <div class="card p-5 rounded-2xl shadow-soft">
+      <div class="flex justify-between items-start">
+        <div>
+          <div class="text-slate-200/70 text-sm">Total Transaksi Hari Ini</div>
+          <div id="totalHari" class="text-2xl font-extrabold mt-2">Rp 0</div>
+        </div>
+        <div class="text-sky-400 text-3xl">💸</div>
+      </div>
+      <div class="text-xs text-slate-200/60 mt-3">Hitungan transaksi dengan tanggal hari ini</div>
+    </div>
+
+    <div class="card p-5 rounded-2xl shadow-soft">
+      <div class="flex justify-between items-start">
+        <div>
+          <div class="text-slate-200/70 text-sm">Total Keseluruhan</div>
+          <div id="totalAll" class="text-2xl font-extrabold mt-2">Rp 0</div>
+        </div>
+        <div class="text-green-400 text-3xl">📈</div>
+      </div>
+      <div class="text-xs text-slate-200/60 mt-3">Semua transaksi terakumulasi</div>
+    </div>
+
+    <div class="card p-5 rounded-2xl shadow-soft">
+      <div class="flex justify-between items-start">
+        <div>
+          <div class="text-slate-200/70 text-sm">Jumlah Transaksi</div>
+          <div id="countAll" class="text-2xl font-extrabold mt-2">0</div>
+        </div>
+        <div class="text-purple-400 text-3xl">🔢</div>
+      </div>
+      <div class="text-xs text-slate-200/60 mt-3">Total baris transaksi</div>
+    </div>
+
+    <div class="card p-5 rounded-2xl shadow-soft">
+      <div class="flex justify-between items-start">
+        <div>
+          <div class="text-slate-200/70 text-sm">Total Admin Diperoleh</div>
+          <div id="totalAdmin" class="text-2xl font-extrabold mt-2">Rp 0</div>
+        </div>
+        <div class="text-rose-400 text-3xl">🧾</div>
+      </div>
+      <div class="text-xs text-slate-200/60 mt-3">Fee yang diperoleh admin (per transaksi)</div>
+    </div>
+  </section>
+
+  <!-- MAIN GRID: LEFT (forms & history) | RIGHT (charts & controls) -->
+  <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+    <!-- LEFT: FORM AGEN + FORM TRANSAKSI + AGENT LIST -->
+    <div class="lg:col-span-2 space-y-6">
+      <!-- FORM: Add Agent -->
+      <div class="card p-5 rounded-2xl shadow-soft">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-bold text-lg">Manajemen Agen</h3>
+          <div class="text-sm text-slate-200/60">Tambah atau kelola agen</div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+          <input id="agentName" placeholder="Nama Agen" class="p-3 rounded-lg bg-transparent border border-slate-700/60" />
+          <input id="agentPhone" placeholder="Telepon" class="p-3 rounded-lg bg-transparent border border-slate-700/60" />
+          <input id="agentAddress" placeholder="Alamat singkat" class="p-3 rounded-lg bg-transparent border border-slate-700/60" />
+          <div class="flex gap-2">
+            <button onclick="addAgent()" class="px-4 py-2 rounded-lg bg-gradient-to-tr from-sky-500 to-violet-600 font-semibold">Tambah Agen</button>
+            <button onclick="resetAgents()" class="px-4 py-2 rounded-lg btn-ghost">Reset Semua</button>
+          </div>
+        </div>
+        <div class="mt-4 table-scroll">
+          <table class="w-full text-left text-sm">
+            <thead class="text-slate-200/60 text-xs sticky top-0">
+              <tr><th>No</th><th>Nama</th><th>Telp</th><th class="hide-sm">Alamat</th><th>Aksi</th></tr>
+            </thead>
+            <tbody id="agentsTable" class="align-top"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- FORM: TRANSAKSI -->
+      <div class="card p-5 rounded-2xl shadow-soft">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-bold text-lg">Input Transaksi</h3>
+          <div class="text-sm text-slate-200/60">Pilih jenis transaksi lengkap & atur admin fee</div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-6 gap-3">
+          <select id="selectAgent" class="p-3 rounded-lg bg-transparent border border-slate-700/60 md:col-span-2">
+            <option value="">-- Pilih Agen --</option>
+          </select>
+
+          <select id="trxType" class="p-3 rounded-lg bg-transparent border border-slate-700/60">
+            <optgroup label="Umum">
+              <option>Setor Tunai</option>
+              <option>Tarik Tunai</option>
+              <option>Transfer</option>
+              <option>Pembayaran</option>
+            </optgroup>
+            <optgroup label="PPOB - PLN & Tagihan">
+              <option>PLN Token</option>
+              <option>PLN Pascabayar</option>
+              <option>PDAM</option>
+              <option>BPJS</option>
+            </optgroup>
+            <optgroup label="PPOB - Digital">
+              <option>Pulsa</option>
+              <option>Paket Data</option>
+              <option>Voucher Game</option>
+              <option>Internet / WIFI</option>
+              <option>TV Kabel</option>
+              <option>Asuransi</option>
+            </optgroup>
+          </select>
+
+          <input id="trxAmount" type="number" placeholder="Nominal (Rp)" class="p-3 rounded-lg bg-transparent border border-slate-700/60" />
+
+          <input id="trxAdminOverride" type="number" placeholder="Admin (Rp) - kosong = hitung pct" class="p-3 rounded-lg bg-transparent border border-slate-700/60" />
+
+          <input id="trxNote" placeholder="Catatan (optional)" class="p-3 rounded-lg bg-transparent border border-slate-700/60 md:col-span-2" />
+
+          <div class="flex items-center gap-3 md:col-span-6">
+            <label class="text-sm text-slate-200/60">Admin Fee Global (%)</label>
+            <input id="globalAdminPct" type="number" min="0" max="100" value="0.5" step="0.1" class="p-2 w-28 rounded-lg bg-transparent border border-slate-700/60" />
+            <button onclick="addTransaction()" class="ml-auto px-4 py-2 rounded-lg bg-gradient-to-tr from-green-400 to-green-600 font-semibold">Simpan Transaksi</button>
+            <button onclick="clearTrxForm()" class="px-3 py-2 rounded-lg btn-ghost">Bersihkan</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TRANSAKSI HISTORY TABLE -->
+      <div class="card p-5 rounded-2xl shadow-soft">
+        <div class="flex justify-between items-center mb-3">
+          <h3 class="font-bold text-lg">Riwayat Transaksi</h3>
+          <div class="flex items-center gap-2">
+            <input id="filterSearch" placeholder="Cari agen, catatan..." class="p-2 rounded-lg bg-transparent border border-slate-700/60" />
+            <input id="filterFrom" type="date" class="p-2 rounded-lg bg-transparent border border-slate-700/60" />
+            <input id="filterTo" type="date" class="p-2 rounded-lg bg-transparent border border-slate-700/60" />
+            <select id="filterType" class="p-2 rounded-lg bg-transparent border border-slate-700/60">
+              <option value="">Semua Jenis</option>
+            </select>
+            <button onclick="applyFilters()" class="px-3 py-2 rounded-lg btn-ghost">Filter</button>
+            <button onclick="resetFilters()" class="px-3 py-2 rounded-lg btn-ghost">Reset</button>
+            <button onclick="exportTransactions()" class="px-3 py-2 rounded-lg bg-amber-500 text-black font-semibold">Export .xlsx</button>
+          </div>
+        </div>
+
+        <div class="table-scroll">
+          <table class="w-full text-left text-sm">
+            <thead class="text-slate-200/60 text-xs sticky top-0">
+              <tr>
+                <th>No</th><th>Tgl</th><th>Agen</th><th>Jenis</th><th>Nominal</th><th>Admin</th><th>Kategori</th><th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="transactionsTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: Charts & Summary -->
+    <aside class="space-y-6">
+      <div class="card p-5 rounded-2xl shadow-soft">
+        <h4 class="font-bold mb-3">Grafik Harian (7 hari terakhir)</h4>
+        <canvas id="chartDaily" height="240"></canvas>
+      </div>
+
+      <div class="card p-5 rounded-2xl shadow-soft">
+        <h4 class="font-bold mb-3">Distribusi Jenis</h4>
+        <canvas id="chartTypes" height="220"></canvas>
+      </div>
+
+      <div class="card p-5 rounded-2xl shadow-soft text-sm">
+        <h4 class="font-bold mb-2">Kontrol Cepat</h4>
+        <div class="flex flex-col gap-2">
+          <button onclick="exportAgents()" class="px-3 py-2 rounded-lg bg-sky-500 font-semibold">Export Agen (.xlsx)</button>
+          <button onclick="importSample()" class="px-3 py-2 rounded-lg btn-ghost">Load Sample Data</button>
+          <button onclick="clearAllData()" class="px-3 py-2 rounded-lg bg-red-600">Hapus Semua Data (reset)</button>
+        </div>
+      </div>
+
+    </aside>
+
+  </section>
+
+  <footer class="mt-10 text-center text-slate-200/60">© AGEN BRilink Sejahtera Mas Aher — Premium Offline Demo</footer>
+</main>
+
+<!-- MODALs (hidden) -->
+<div id="modalEdit" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40">
+  <div class="bg-slate-900 card p-5 rounded-2xl w-11/12 max-w-xl">
+    <h4 class="font-bold mb-3">Edit Transaksi</h4>
+    <div class="grid grid-cols-1 gap-3">
+      <input id="editAgent" class="p-3 rounded-lg bg-transparent border border-slate-700/60" />
+      <select id="editType" class="p-3 rounded-lg bg-transparent border border-slate-700/60"></select>
+      <input id="editAmount" type="number" class="p-3 rounded-lg bg-transparent border border-slate-700/60" />
+      <input id="editAdmin" type="number" class="p-3 rounded-lg bg-transparent border border-slate-700/60" />
+      <input id="editNote" class="p-3 rounded-lg bg-transparent border border-slate-700/60" />
+      <div class="flex justify-end gap-2 mt-2">
+        <button onclick="closeModal()" class="px-4 py-2 rounded-lg btn-ghost">Batal</button>
+        <button onclick="saveEdit()" class="px-4 py-2 rounded-lg bg-green-500">Simpan</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SCRIPTS -->
+<script>
+/* ---------------------------
+  Storage keys + initialization
+---------------------------- */
+const KEY_AGENTS = 'br_a_agents_v1';
+const KEY_TRX = 'br_a_trx_v1';
+
+let agents = JSON.parse(localStorage.getItem(KEY_AGENTS) || '[]');
+let transactions = JSON.parse(localStorage.getItem(KEY_TRX) || '[]');
+let editIndex = null;
+
+/* Utilities */
+const formatRp = (n=0) => {
+  if (isNaN(n)) return 'Rp 0';
+  return 'Rp ' + n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+};
+const nowDate = () => new Date().toLocaleDateString('id-ID');
+
+/* UI Init */
+document.getElementById('nowDate').innerText = new Date().toLocaleString('id-ID');
+document.getElementById('filterType').innerHTML = '<option value=\"\">Semua Jenis</option>' + [...document.getElementById('trxType').options].map(o=>`<option value="${o.value}">${o.value}</option>`).join('');
+
+/* Populate select agent */
+function refreshAgentSelect(){
+  const sel = document.getElementById('selectAgent');
+  sel.innerHTML = '<option value=\"\">-- Pilih Agen --</option>';
+  agents.forEach(a => sel.insertAdjacentHTML('beforeend', `<option value="${a.id}">${a.name} — ${a.phone||''}</option>`));
+  // also update edit modal agent input? we will use text input for editing
+}
+
+/* Render agent table */
+function renderAgents(){
+  const tbody = document.getElementById('agentsTable');
+  tbody.innerHTML = '';
+  agents.forEach((a,i) => {
+    tbody.insertAdjacentHTML('beforeend', `
+      <tr class="align-top border-b">
+        <td class="py-3 pr-4">${i+1}</td>
+        <td class="py-3 font-semibold">${a.name}</td>
+        <td class="py-3 hide-sm">${a.phone||'-'}</td>
+        <td class="py-3 hide-sm">${a.address||'-'}</td>
+        <td class="py-3">
+          <div class="flex gap-2">
+            <button onclick="openAddAgentToForm(${a.id})" class="px-2 py-1 rounded btn-ghost">Pakai</button>
+            <button onclick="editAgent(${a.id})" class="px-2 py-1 rounded bg-amber-500">Edit</button>
+            <button onclick="deleteAgent(${a.id})" class="px-2 py-1 rounded bg-red-600">Hapus</button>
+          </div>
+        </td>
+      </tr>
+    `);
+  });
+  refreshAgentSelect();
+}
+
+/* Agents CRUD */
+function addAgent(){
+  const name = document.getElementById('agentName').value.trim();
+  if(!name) return alert('Nama agen wajib diisi');
+  const phone = document.getElementById('agentPhone').value.trim();
+  const address = document.getElementById('agentAddress').value.trim();
+  const id = Date.now();
+  agents.unshift({id, name, phone, address});
+  localStorage.setItem(KEY_AGENTS, JSON.stringify(agents));
+  document.getElementById('agentName').value = '';
+  document.getElementById('agentPhone').value = '';
+  document.getElementById('agentAddress').value = '';
+  renderAgents();
+}
+
+function editAgent(id){
+  const idx = agents.findIndex(a=>a.id===id);
+  if(idx<0) return;
+  const a = agents[idx];
+  const newName = prompt('Nama agen', a.name);
+  if(newName===null) return;
+  a.name = newName.trim() || a.name;
+  a.phone = prompt('Telepon', a.phone||'') || a.phone;
+  a.address = prompt('Alamat', a.address||'') || a.address;
+  localStorage.setItem(KEY_AGENTS, JSON.stringify(agents));
+  renderAgents();
+}
+
+function deleteAgent(id){
+  if(!confirm('Hapus agen ini? Semua transaksi terkait tetap akan ada.')) return;
+  agents = agents.filter(a=>a.id!==id);
+  localStorage.setItem(KEY_AGENTS, JSON.stringify(agents));
+  renderAgents();
+}
+
+function resetAgents(){
+  if(!confirm('Reset semua agen?')) return;
+  agents = [];
+  localStorage.setItem(KEY_AGENTS, JSON.stringify(agents));
+  renderAgents();
+}
+
+function openAddAgentToForm(id){
+  const a = agents.find(x=>x.id===id);
+  if(!a) return;
+  // set selectAgent to that agent
+  document.getElementById('selectAgent').value = a.id;
+}
+
+/* -------------------------
+  Transactions
+---------------------------*/
+function addTransaction(){
+  const agentId = document.getElementById('selectAgent').value;
+  const agentObj = agents.find(a=>a.id==agentId);
+  const type = document.getElementById('trxType').value;
+  let amount = parseInt(document.getElementById('trxAmount').value || 0);
+  const adminOverride = parseInt(document.getElementById('trxAdminOverride').value || 0);
+  const note = document.getElementById('trxNote').value.trim();
+  const globalPct = parseFloat(document.getElementById('globalAdminPct').value || 0);
+
+  if(!agentObj) return alert('Pilih agen terlebih dahulu');
+  if(!amount || amount<=0) return alert('Nominal harus > 0');
+
+  // compute admin fee
+  let admin = adminOverride > 0 ? adminOverride : Math.round(amount * (globalPct/100));
+  // extra rules: certain PPOB have fixed fees (example)
+  const ptype = type.toLowerCase();
+  if(ptype.includes('pln token')) admin = Math.max(admin, 2000); // minimal
+  if(ptype.includes('pulsa')) admin = Math.max(admin, 500);
+  if(ptype.includes('pdam')) admin = Math.max(admin, 1000);
+
+  const trx = {
+    id: Date.now(),
+    date: new Date().toISOString(),
+    dateStr: new Date().toLocaleDateString('id-ID'),
+    timeStr: new Date().toLocaleTimeString('id-ID'),
+    agentId: agentObj.id,
+    agentName: agentObj.name,
+    type,
+    amount,
+    admin,
+    note
+  };
+  transactions.unshift(trx);
+  localStorage.setItem(KEY_TRX, JSON.stringify(transactions));
+  clearTrxForm();
+  renderTransactions();
+  renderSummary();
+}
+
+/* edit modal */
+function openEditModal(i){
+  editIndex = i;
+  const trx = transactions[i];
+  if(!trx) return;
+  document.getElementById('editAgent').value = trx.agentName;
+  // fill types
+  const sel = document.getElementById('editType');
+  sel.innerHTML = document.getElementById('trxType').innerHTML;
+  sel.value = trx.type;
+  document.getElementById('editAmount').value = trx.amount;
+  document.getElementById('editAdmin').value = trx.admin;
+  document.getElementById('editNote').value = trx.note || '';
+  document.getElementById('modalEdit').classList.remove('hidden');
+  document.getElementById('modalEdit').classList.add('flex');
+}
+
+function closeModal(){
+  document.getElementById('modalEdit').classList.add('hidden');
+  document.getElementById('modalEdit').classList.remove('flex');
+  editIndex = null;
+}
+
+function saveEdit(){
+  if(editIndex===null) return;
+  const trx = transactions[editIndex];
+  trx.agentName = document.getElementById('editAgent').value.trim() || trx.agentName;
+  trx.type = document.getElementById('editType').value;
+  trx.amount = parseInt(document.getElementById('editAmount').value || trx.amount);
+  trx.admin = parseInt(document.getElementById('editAdmin').value || trx.admin);
+  trx.note = document.getElementById('editNote').value;
+  localStorage.setItem(KEY_TRX, JSON.stringify(transactions));
+  closeModal();
+  renderTransactions();
+  renderSummary();
+}
+
+/* delete trx */
+function deleteTransaction(i){
+  if(!confirm('Hapus transaksi ini?')) return;
+  transactions.splice(i,1);
+  localStorage.setItem(KEY_TRX, JSON.stringify(transactions));
+  renderTransactions();
+  renderSummary();
+}
+
+/* clear trx form */
+function clearTrxForm(){
+  document.getElementById('trxAmount').value = '';
+  document.getElementById('trxAdminOverride').value = '';
+  document.getElementById('trxNote').value = '';
+}
+
+/* render transactions */
+function renderTransactions(filteredList){
+  const list = filteredList || transactions;
+  const tbody = document.getElementById('transactionsTable');
+  tbody.innerHTML = '';
+  list.forEach((t,i) => {
+    tbody.insertAdjacentHTML('beforeend', `
+      <tr class="border-y">
+        <td class="py-2 pr-3">${i+1}</td>
+        <td class="py-2">${t.dateStr} <div class="text-xs text-slate-200/50">${t.timeStr || new Date(t.date).toLocaleTimeString('id-ID')}</div></td>
+        <td class="py-2 font-semibold">${t.agentName}</td>
+        <td class="py-2">${t.type}</td>
+        <td class="py-2">${formatRp(t.amount)}</td>
+        <td class="py-2">${formatRp(t.admin)}</td>
+        <td class="py-2 text-xs text-slate-200/50">${t.note||'-'}</td>
+        <td class="py-2">
+          <div class="flex gap-2">
+            <button onclick="openEditModal(${i})" class="px-2 py-1 rounded bg-amber-500">Edit</button>
+            <button onclick="deleteTransaction(${i})" class="px-2 py-1 rounded bg-red-600">Hapus</button>
+          </div>
+        </td>
+      </tr>
+    `);
+  });
+  // update filter select types
+  const types = Array.from(new Set(transactions.map(t=>t.type)));
+  const ft = document.getElementById('filterType');
+  ft.innerHTML = '<option value=\"\">Semua Jenis</option>' + types.map(s=>`<option value="${s}">${s}</option>`).join('');
+  renderSummary();
+}
+
+/* Filters */
+function applyFilters(){
+  const q = document.getElementById('filterSearch').value.toLowerCase();
+  const from = document.getElementById('filterFrom').value;
+  const to = document.getElementById('filterTo').value;
+  const type = document.getElementById('filterType').value;
+  let filtered = transactions.filter(t => {
+    let ok = true;
+    if(q){
+      ok = (t.agentName||'').toLowerCase().includes(q) || (t.note||'').toLowerCase().includes(q) || (t.type||'').toLowerCase().includes(q);
+    }
+    if(ok && type) ok = t.type === type;
+    if(ok && from){
+      ok = new Date(t.date).setHours(0,0,0,0) >= new Date(from).getTime();
+    }
+    if(ok && to){
+      ok = new Date(t.date).setHours(23,59,59,999) <= new Date(to).setHours(23,59,59,999).getTime();
+    }
+    return ok;
+  });
+  renderTransactions(filtered);
+}
+
+function resetFilters(){
+  document.getElementById('filterSearch').value = '';
+  document.getElementById('filterFrom').value = '';
+  document.getElementById('filterTo').value = '';
+  document.getElementById('filterType').value = '';
+  renderTransactions();
+}
+
+/* -------------------------
+  Charts & Summary
+---------------------------*/
+let chartDaily = null;
+let chartTypes = null;
+
+function renderSummary(){
+  // totals
+  const todayStr = new Date().toLocaleDateString('id-ID');
+  const todayTrx = transactions.filter(t => t.dateStr === todayStr);
+  const totalHari = todayTrx.reduce((s,t)=>s+t.amount,0);
+  const totalAll = transactions.reduce((s,t)=>s+t.amount,0);
+  const countAll = transactions.length;
+  const totalAdmin = transactions.reduce((s,t)=>s+t.admin,0);
+
+  document.getElementById('totalHari').innerText = formatRp(totalHari);
+  document.getElementById('totalAll').innerText = formatRp(totalAll);
+  document.getElementById('countAll').innerText = countAll;
+  document.getElementById('totalAdmin').innerText = formatRp(totalAdmin);
+
+  // charts
+  // daily last 7 days
+  const last7 = {};
+  for(let i=6;i>=0;i--){
+    const d = new Date(); d.setDate(d.getDate()-i);
+    const k = d.toLocaleDateString('id-ID');
+    last7[k]=0;
+  }
+  transactions.forEach(t => {
+    if(t.dateStr in last7) last7[t.dateStr] += t.amount;
+  });
+  const labels = Object.keys(last7);
+  const data = Object.values(last7);
+
+  const ctx = document.getElementById('chartDaily').getContext('2d');
+  if(chartDaily) chartDaily.destroy();
+  chartDaily = new Chart(ctx, {
+    type:'bar',
+    data:{ labels, datasets:[{ label:'Total (Rp)', data, backgroundColor:'rgba(99,102,241,0.9)' }]},
+    options:{ responsive:true, plugins:{ legend:{ display:false }}}
+  });
+
+  // types chart
+  const typeSums = {};
+  transactions.forEach(t=> typeSums[t.type] = (typeSums[t.type]||0)+t.amount );
+  const tlabels = Object.keys(typeSums);
+  const tdata = Object.values(typeSums);
+  const ctx2 = document.getElementById('chartTypes').getContext('2d');
+  if(chartTypes) chartTypes.destroy();
+  chartTypes = new Chart(ctx2, {
+    type: 'doughnut',
+    data: { labels: tlabels, datasets: [{ data: tdata, backgroundColor: tlabels.map((_,i)=>`hsl(${i*40 % 360} 70% 50%)`) }] },
+    options: { responsive:true }
+  });
+}
+
+/* -------------------------
+  Export / Import
+---------------------------*/
+function exportTransactions(){
+  // map to sheet-friendly
+  const rows = transactions.map(t => ({
+    ID: t.id, Date: t.dateStr + ' ' + (t.timeStr || ''), Agent: t.agentName, AgentID: t.agentId, Type: t.type,
+    Amount: t.amount, Admin: t.admin, Note: t.note
+  }));
+  const ws = XLSX.utils.json_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Transaksi');
+  XLSX.writeFile(wb, `transaksi_${new Date().toISOString().slice(0,10)}.xlsx`);
+}
+
+function exportAgents(){
+  const rows = agents.map(a => ({ID: a.id, Name: a.name, Phone: a.phone, Address: a.address}));
+  const ws = XLSX.utils.json_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Agen');
+  XLSX.writeFile(wb, `agents_${new Date().toISOString().slice(0,10)}.xlsx`);
+}
+
+/* helper: export both */
+function exportAllCSV(){
+  // optional
+}
+
+/* Import sample */
+function importSample(){
+  if(!confirm('Load sample data? Ini akan menimpa data yang ada Y/N')) return;
+  agents = [
+    {id:1, name:'Agen Utama Aher', phone:'081234567890', address:'Majalengka'},
+    {id:2, name:'Agen Sub 1', phone:'082233344455', address:'Rajagaluh'},
+    {id:3, name:'Agen Sub 2', phone:'085512345678', address:'KotaDemo'}
+  ];
+  transactions = [
+    {id:Date.now()+1, date:new Date().toISOString(), dateStr: new Date().toLocaleDateString('id-ID'), timeStr: new Date().toLocaleTimeString('id-ID'), agentId:1, agentName:'Agen Utama Aher', type:'Setor Tunai', amount:500000, admin:2500, note:'Setor awal'},
+    {id:Date.now()+2, date:new Date().toISOString(), dateStr: new Date().toLocaleDateString('id-ID'), timeStr: new Date().toLocaleTimeString('id-ID'), agentId:2, agentName:'Agen Sub 1', type:'Pulsa', amount:50000, admin:500, note:'Pulsa 50k'},
+    {id:Date.now()+3, date:new Date().toISOString(), dateStr: new Date().toLocaleDateString('id-ID'), timeStr: new Date().toLocaleTimeString('id-ID'), agentId:3, agentName:'Agen Sub 2', type:'PLN Token', amount:150000, admin:2000, note:'Token 50 kVA'}
+  ];
+  localStorage.setItem(KEY_AGENTS, JSON.stringify(agents));
+  localStorage.setItem(KEY_TRX, JSON.stringify(transactions));
+  renderAgents();
+  renderTransactions();
+  renderSummary();
+}
+
+/* Clear all data */
+function clearAllData(){
+  if(!confirm('Hapus semua data transaksi & agen? Tindakan ini tidak dapat dibatalkan.')) return;
+  agents = [];
+  transactions = [];
+  localStorage.removeItem(KEY_AGENTS);
+  localStorage.removeItem(KEY_TRX);
+  renderAgents();
+  renderTransactions();
+  renderSummary();
+}
+
+/* INIT render on load */
+(function init(){
+  renderAgents();
+  renderTransactions();
+  renderSummary();
+  // fill filter types if any
+})();
+
+/* Small keyboard interactions */
+document.getElementById('filterSearch').addEventListener('keyup', function(e){
+  if(e.key==='Enter') applyFilters();
+});
+
+/* Theme toggle (light experiment) */
+document.getElementById('btnTheme').addEventListener('click', function(){
+  document.body.classList.toggle('bg-white');
+  document.body.style.color = document.body.style.color === 'black' ? '' : 'black';
+});
+</script>
+</body>
+</html>
